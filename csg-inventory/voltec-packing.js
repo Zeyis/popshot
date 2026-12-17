@@ -19,10 +19,10 @@ function voltecPackingNormalize(raw){
    ordered,shipped,backordered,casesPulled,casePack,perCaseWeightLb,weightLb,
    weightEstimated:r.weightEstimated===true};
  });
- const supplier=raw.lines.some(line=>line.division==='reliance')?'Reliance':'Voltec';
+ const supplier=raw.lines.some(line=>line.division==='reliance')?'Reliance':raw.lines.some(line=>line.division==='voltec')?'Voltec':'EiKO';
  return {number:String(raw.number||''),created:String(raw.created||''),
   supplier,
-  salesOrder:String(supplier==='Reliance'?raw.relianceSalesOrder||'':raw.voltecSalesOrder||''),
+  salesOrder:String(supplier==='Reliance'?raw.relianceSalesOrder||'':supplier==='Voltec'?raw.voltecSalesOrder||'':raw.eikoSalesOrder||''),
   customerPo:String(raw.customerPo||''),
   job:String(raw.job||''),recipient:String(raw.recipient||''),
   attention:String(raw.shipAttention||''),street:String(raw.shipStreet||''),
@@ -154,7 +154,7 @@ async function voltecPackingBuildPDF(original,options={}){
    put('Birmingham, AL 35222',left,517,8.7,false,C.dark);
    put('SHIP TO',316,565,8.3,true,C.mid);
    put(saved.recipient||'Destination not supplied',316,549,10.5,true,C.black,247);
-   const address=[saved.street,
+   const address=[...(saved.supplier==='EiKO'&&saved.attention?['Attn: '+saved.attention]:[]),saved.street,
      [saved.city,saved.state,saved.zip].filter(Boolean).join(' ')].filter(Boolean);
    address.slice(0,3).forEach((v,i)=>put(v,316,532-i*14,8.7,false,C.dark,248));
    rule(485);
@@ -278,7 +278,7 @@ function voltecPackingHTML(order){
   '<div><small>'+esc(o.supplier.toUpperCase())+' SALES ORDER #</small><strong>'+esc(o.salesOrder||'-')+'</strong></div>'+
   '<div><small>CUSTOMER PO #</small><strong>'+esc(o.customerPo||'-')+'</strong></div></div>'+
   '<div class="voltec-fallback-address"><div><small>SHIP FROM</small><strong>Cahaba Sales Group</strong><p>113 45th Place North<br>Birmingham, AL 35222</p></div>'+
-  '<div><small>SHIP TO</small><strong>'+esc(o.recipient)+'</strong><p>'+[o.street,[o.city,o.state,o.zip].filter(Boolean).join(' ')].filter(Boolean).map(esc).join('<br>')+'</p></div></div>'+
+  '<div><small>SHIP TO</small><strong>'+esc(o.recipient)+'</strong><p>'+[...(o.supplier==='EiKO'&&o.attention?['Attn: '+o.attention]:[]),o.street,[o.city,o.state,o.zip].filter(Boolean).join(' ')].filter(Boolean).map(esc).join('<br>')+'</p></div></div>'+
   '<div class="voltec-fallback-caption">Order date: '+esc(shownDate)+(o.job?' · Job: '+esc(o.job):'')+'</div>'+
   '<table class="voltec-fallback-table"><thead><tr><th>PART / DESCRIPTION</th><th>CODE</th><th>ORDERED</th><th>SHIPPED</th><th>B/O</th><th>CASES</th></tr></thead><tbody>'+lines+'</tbody></table>'+
   '<div class="voltec-fallback-total">TOTALS · '+summ.ordered+' ordered · '+summ.shipped+' shipped · '+summ.backordered+
