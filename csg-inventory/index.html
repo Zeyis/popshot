@@ -549,7 +549,7 @@ function openPacking(id){
 }
 function renderPacking(id){
  const o=(db.orders||[]).find(x=>x.id===id);if(!o)return;
- if((o.lines||[]).some(l=>l.division==='voltec'||l.division==='reliance')){
+ if((o.lines||[]).length){
   $('packingPaper').innerHTML=voltecPackingHTML(o);
   return;
  }
