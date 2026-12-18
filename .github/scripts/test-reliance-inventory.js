@@ -21,9 +21,9 @@ const {packingEditInitial,packingEditPayload,packingEditComputed}=require('../..
  assert(html.includes("if(division!=='eiko')return packingShipmentMarkup(key,x,qty)"));
  assert(html.includes("if(division!=='eiko')return packingShipmentLine(key,item,ordered)"));
  assert(html.includes("relianceSalesOrder:hasReliance?"),"Supplier-specific Reliance sales order field");
- assert(html.includes("l.division==='voltec'||l.division==='reliance'"),"On-screen PDF preview includes Reliance");
- assert(originalPdf.includes("line.division==='voltec'||line.division==='reliance'"),
-  "Downloaded PDF uses supplier shipping renderer");
+ assert(html.includes("$('packingPaper').innerHTML=voltecPackingHTML(o)"),"On-screen preview uses the shared supplier renderer");
+ assert(originalPdf.includes("const bytes=await voltecPackingBuildPDF(order,{pdfLib:lib,logoBytes:logo})"),
+  "Downloaded PDF uses the shared supplier renderer");
  assert(html.includes('id="relianceSource"'),"User can see Odoo screenshot import disclaimer");
  assert(html.includes('<option value="reliance">Reliance</option>'),'Receiving supplier select offers Reliance');
  const receiptCode=fs.readFileSync('csg-inventory/receiving.js','utf8');
@@ -69,6 +69,18 @@ const {packingEditInitial,packingEditPayload,packingEditComputed}=require('../..
  assert.equal(pdf.getPages()[0].getWidth(),612);
  assert.equal(pdf.getPages()[0].getHeight(),792);
  assert.equal(pdf.getTitle(),'Cahaba Sales Group - Reliance Packing Slip - CSG-2026-0801');
+ const eiko={number:'CSG-EIKO-TEST',created:saved.created,recipient:'Example',shipAttention:'Receiving',eikoSalesOrder:'EIKO-SO-1',customerPo:'PO-2',lines:[{id:1,division:'eiko',part:'EIKO-001',code:'ABC',qty:2}]};
+ const en=voltecPackingNormalize(eiko);
+ assert.equal(en.supplier,'EiKO');
+ assert.equal(en.salesOrder,'EIKO-SO-1');
+ assert.equal(en.lines[0].ordered,2);
+ assert.equal(en.lines[0].shipped,2);
+ assert.equal(en.lines[0].code,'ABC');
+ assert(voltecPackingHTML(eiko).includes('EIKO SALES ORDER #'));
+ assert(voltecPackingHTML(eiko).includes('Attn: Receiving'));
+ const epdf=await PDFLib.PDFDocument.load(await voltecPackingBuildPDF(eiko,{pdfLib:PDFLib}));
+ assert.equal(epdf.getTitle(),'Cahaba Sales Group - EiKO Packing Slip - CSG-EIKO-TEST');
+ assert.equal(epdf.getPageCount(),1);
  const edit=packingEditInitial(saved);
  assert.equal(edit.supplierDivision,'reliance');
  assert.equal(edit.isVoltec,true,"Reliance has the advanced shipping editor");
