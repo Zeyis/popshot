@@ -73,7 +73,10 @@
 .packing-box-grid label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:650;color:#383838}
 .packing-box-grid input{width:100%;min-width:0}
 @media(max-width:620px){.packing-box-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-</style><link rel="stylesheet" href="bj.css"><link rel="stylesheet" href="eiko-autocomplete.css"><link rel="stylesheet" href="activity-log.css"></head>
+</style><link rel="stylesheet" href="bj.css"><link rel="stylesheet" href="eiko-autocomplete.css"><link rel="stylesheet" href="activity-log.css"><style>
+.count-shell{max-width:770px;margin:0 auto}.count-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.count-supplier{width:180px}.count-progress{height:9px;background:#e4e7e1;border-radius:20px;overflow:hidden;margin:10px 0 6px}.count-progress>div{height:100%;background:#c4ad11;transition:width .15s}.count-item{padding:20px 22px}.count-item h2{font-size:clamp(22px,5vw,34px);line-height:1.2;margin:10px 0 6px;overflow-wrap:anywhere}.count-current{background:#f4f5f1;padding:14px;border:1px solid #dfe2d9;border-radius:9px;display:flex;justify-content:space-between;align-items:center;gap:10px;margin:18px 0}.count-current strong{font-size:25px}.count-input-row{display:flex;align-items:stretch;gap:9px}.count-input-row input{font-size:32px;font-weight:800;min-height:64px;min-width:0;text-align:center;flex:1}.count-input-row button{font-size:13px;max-width:130px}.count-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}.count-actions .primary{grid-column:1/-1;min-height:57px;font-size:18px}.count-actions button{min-height:48px}.count-review-list{max-height:440px;overflow:auto}.count-review-line{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #e9eae5}.count-review-line strong{overflow-wrap:anywhere}.count-review-line button{flex-shrink:0}.count-status{min-height:20px;margin-top:12px;font-size:13px;font-weight:650;color:#48623b}.count-status.error{color:#9e2c2c}.count-complete{background:#e7f6ed;border:1px solid #c8e6d3;border-radius:10px;padding:15px;margin:12px 0;color:#215039}.count-review-controls{display:grid;grid-template-columns:1fr 145px;gap:9px;margin:14px 0}.count-review-list .muted{overflow-wrap:anywhere}
+@media(max-width:600px){.count-item{padding:16px}.count-review-controls{grid-template-columns:1fr}.count-supplier{width:100%}}
+</style></head>
 <body>
 <header><div class="brand"><div class="emblem">CSG</div><div><div class="brand-name">CAHABA SALES GROUP</div><div class="brand-sub">WAREHOUSE · EiKO + VOLTEC</div></div></div><div class="user" id="identityHeader">Secure shared inventory</div></header>
 <div id="login" class="card login">
@@ -90,6 +93,7 @@
 <button id="nav-eiko" class="active" onclick="tab('eiko')">EiKO Inventory</button>
 <button id="nav-voltec" onclick="tab('voltec')">Voltec Inventory</button>
 <button id="nav-reliance" onclick="tab('reliance')">Reliance Inventory</button>
+<button id="nav-count" onclick="countOpen()">Count Mode</button>
 <button id="nav-order-eiko" onclick="tab('order-eiko')">Create EiKO Order</button>
 <button id="nav-order-voltec" onclick="tab('order-voltec')">Create Voltec Order</button>
 <button id="nav-order-reliance" onclick="tab('order-reliance')">Create Reliance Order</button>
@@ -109,10 +113,19 @@
 <div class="supplier-report-actions"><button id="supplierPdfButton" class="primary" onclick="csgDownloadSupplierReport('pdf')">↓ Download PDF</button><button id="supplierCsvButton" onclick="csgDownloadSupplierReport('csv')">↓ Download CSV</button></div>
 <div id="supplierReportStatus" role="status" aria-live="polite" class="supplier-report-status"></div>
 </div>
-<div class="toolbar"><input id="inventorySearch" oninput="renderInventory()" placeholder="Search part or ordering code" aria-label="Search inventory"><button class="primary" onclick="openPart(0)">+ Add Part</button></div>
+<div class="toolbar"><input id="inventorySearch" oninput="renderInventory()" placeholder="Search part or ordering code" aria-label="Search inventory"><button onclick="countOpen(activeDivision)">Count Mode</button><button class="primary" onclick="openPart(0)">+ Add Part</button></div>
 <div class="card table-scroll"><table><thead><tr><th>Part / SKU</th><th id="codeHeader">EiKO ordering code</th><th>Available</th><th></th></tr></thead><tbody id="inventoryRows"></tbody></table></div>
 <p id="voltecSource" class="sub hidden">Voltec started from the six items in your October 20 Odoo screenshot. These quantities can be maintained here, but do not automatically sync back to Odoo.</p>
 <p id="relianceSource" class="sub hidden">Reliance started from your November 20, 2026 Odoo product screenshot (23 SKUs). Counts are editable here and do not automatically sync to Odoo.</p>
+</section>
+<section id="countSection" class="hidden count-shell">
+<div class="count-top"><div><h1 class="bigheading">Count Mode</h1><p class="sub" style="margin:4px 0">Count stock one part at a time, in inventory order.</p></div><select class="count-supplier" id="countSupplier" aria-label="Supplier to count" onchange="countSwitch(this.value)"><option value="eiko">EiKO</option><option value="voltec">Voltec</option><option value="reliance">Reliance</option></select></div>
+<div class="card"><div class="row" style="justify-content:space-between"><strong id="countProgress">0 / 0 counted</strong><span id="countRemaining" class="muted"></span></div><div class="count-progress" role="progressbar" id="countProgressBar" aria-label="Parts counted" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="countProgressFill" style="width:0%"></div></div><div class="muted" id="countStorageNote">Progress is saved on this device for your account. Confirmed counts update shared inventory.</div></div>
+<div id="countComplete" class="count-complete hidden" role="status"><strong>All parts counted.</strong> You can still revisit and correct any item below.</div>
+<div id="countEmpty" class="card hidden">No parts in this supplier's inventory yet.</div>
+<div id="countItem" class="card count-item hidden"><div class="row" style="justify-content:space-between"><span id="countPosition" class="muted"></span><span id="countItemBadge" class="stock-pill"></span></div><h2 id="countPart"></h2><div id="countCode" class="mono muted"></div><p id="countDescription" class="sub" style="overflow-wrap:anywhere;margin:9px 0"></p><p id="countLocation" class="muted"></p>
+<div class="count-current"><span>Current inventory</span><strong id="countLiveQty"></strong></div><form id="countForm" onsubmit="event.preventDefault();countSave()"><label for="countQty">Actual units counted</label><div class="count-input-row"><input id="countQty" type="number" min="0" step="1" inputmode="numeric" placeholder="0" autocomplete="off" oninput="countInput()" aria-describedby="countStatus"><button type="button" id="countUseCurrent" onclick="countUseCurrent()">Use current qty</button></div><div id="countStatus" class="count-status" role="status" aria-live="polite"></div><div class="count-actions"><button type="submit" class="primary" id="countSave">Save &amp; Next →</button><button type="button" id="countPrevious" onclick="countMove(-1)">← Previous</button><button type="button" id="countNext" onclick="countMove(1)">Skip / Next →</button></div></form></div>
+<div class="card"><div class="row" style="justify-content:space-between"><button type="button" id="countResume" onclick="countFirstRemaining()">Go to next uncounted</button><button type="button" class="slim" id="countRestart" onclick="countRestart()">Start new count</button></div><details id="countReview" ontoggle="countReviewRender()"><summary style="cursor:pointer;font-weight:700;margin-top:17px">Review / jump to any part</summary><div class="count-review-controls"><input id="countSearch" placeholder="Search part or ordering code" aria-label="Search count list" oninput="countReviewRender()"><select id="countFilter" aria-label="Filter count progress" onchange="countReviewRender()"><option value="all">All parts</option><option value="pending">Not counted</option><option value="done">Counted</option></select></div><div id="countReviewList" class="count-review-list"></div></details></div>
 </section>
 <section id="partSection" class="hidden"><div class="section-head"><h1 id="partHeading">Edit part</h1><button onclick="tab(activeDivision)">← Back to inventory</button></div><div class="card" style="max-width:690px"><input type="hidden" id="editId">
 <label for="editPart">Part number / SKU</label>
@@ -319,7 +332,7 @@ async function signin(){
  }catch(error){alertMsg(error.message,true,'authError')}
 }
 async function refresh(manual=false){
- if(liveBusy)return;
+ if(liveBusy||countBusy)return;
  liveBusy=true;
  try{
   const r=await request('state');
@@ -336,11 +349,13 @@ async function refresh(manual=false){
  }finally{liveBusy=false;}
 }
 async function signout(){
+ if(countBusy)return;
  try{await request('logout')}catch{}
  token='';localStorage.removeItem('csg_token');sessionStorage.removeItem('csg_token');
  showLogin();backStaff();
 }
 function tab(name){
+ if(countBusy&&activeTab==='count'&&name!=='count')return;
  // Keep old deep links working, but show distinct ordering workflows.
  if(name==='order')name='order-eiko';
  const targetOrderDivision=name==='order-eiko'?'eiko':name==='order-voltec'?'voltec':name==='order-reliance'?'reliance':null;
@@ -357,10 +372,11 @@ function tab(name){
   activeOrderDivision=targetOrderDivision;
  }
  activeTab=name;
- for(const id of ['inventorySection','partSection','orderSection','ordersSection','receivingSection','bjSection','bjPrintSection','activitySection','packingSection'])$(id).classList.add('hidden');
+ for(const id of ['inventorySection','partSection','orderSection','ordersSection','receivingSection','bjSection','bjPrintSection','activitySection','packingSection','countSection'])$(id).classList.add('hidden');
  if(name==='eiko'||name==='voltec'||name==='reliance'){
   activeDivision=name;$('inventorySection').classList.remove('hidden');renderInventory();
- }else if(name==='part'){$('partSection').classList.remove('hidden')}
+ }else if(name==='count'){$('countSection').classList.remove('hidden');countRender()}
+ else if(name==='part'){$('partSection').classList.remove('hidden')}
  else if(targetOrderDivision){
   $('orderSection').classList.remove('hidden');
   $('createOrderHeading').textContent='Create '+brandLabel(targetOrderDivision)+' Order';
@@ -381,13 +397,14 @@ function tab(name){
  else if(name==='bjprint'){$('bjPrintSection').classList.remove('hidden')}
  else if(name==='activity'){$('activitySection').classList.remove('hidden');renderActivity()}
  else if(name==='packing'){$('packingSection').classList.remove('hidden')}
- for(const navName of ['eiko','voltec','reliance','order-eiko','order-voltec','order-reliance','orders','receiving','bj','activity']){
+ for(const navName of ['eiko','voltec','reliance','count','order-eiko','order-voltec','order-reliance','orders','receiving','bj','activity']){
   $('nav-'+navName).classList.toggle('active',navName===activeTab);
  }
  clearMsg();
  window.scrollTo({top:0,behavior:'instant'});
 }
 function renderAll(){
+ if(activeTab==='count'&&!countBusy)countRender();
  if(activeTab==='eiko'||activeTab==='voltec'||activeTab==='reliance')renderInventory();
  if(activeTab==='orders')renderOrders();
  if(activeTab==='activity')renderActivity();
@@ -586,5 +603,137 @@ async function start(){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&token)refresh().catch(()=>{})});
 setInterval(()=>{if(token&&!document.hidden&&activeTab!=='part'&&activeTab!=='order'&&activeTab!=='packing'&&activeTab!=='bj'&&activeTab!=='bjprint')refresh().catch(()=>{})},30000);
+
+/* Count Mode: shared inventory writes via the existing authenticated change API;
+   local per-staff and per-supplier count progress, with resumable drafts. */
+let countBusy=false,countOwner='',countActiveDivision='eiko',countSessions={},countStorageOK=true,countMessage='',countError=false;
+const countDivisions=['eiko','voltec','reliance'];
+function countLoad(){
+ const owner=String(staff||'');
+ if(owner===countOwner)return;
+ countOwner=owner;countSessions={};countStorageOK=true;countMessage='';countError=false;
+ try{const saved=JSON.parse(localStorage.getItem('csg_count_v1:'+owner)||'{}');if(saved&&typeof saved==='object')countSessions=saved}catch{countStorageOK=false}
+}
+function countState(){
+ let s=countSessions[countActiveDivision];
+ if(!s||typeof s!=='object')s=countSessions[countActiveDivision]={current:null,done:{},drafts:{}};
+ if(!s.done||typeof s.done!=='object')s.done={};if(!s.drafts||typeof s.drafts!=='object')s.drafts={};
+ return s;
+}
+function countPersist(){
+ try{localStorage.setItem('csg_count_v1:'+countOwner,JSON.stringify(countSessions));countStorageOK=true}catch{countStorageOK=false}
+}
+function countRows(){return inventoryOf(countActiveDivision).slice().sort((a,b)=>String(a.part).localeCompare(String(b.part)))}
+function countKey(row){return String(row.id)}
+function countDone(row,s=countState()){const d=s.done[countKey(row)];return d&&d.part===String(row.part)?d:null}
+function countDraft(row,s=countState()){const d=s.drafts[countKey(row)];return d&&d.part===String(row.part)?d:null}
+function countCurrent(rows=countRows()){
+ const s=countState();let row=rows.find(r=>countKey(r)===String(s.current));
+ if(!row){row=rows.find(r=>!countDone(r,s))||rows[0];s.current=row?countKey(row):null;countPersist()}
+ return row;
+}
+function countOpen(division){
+ if(countBusy)return;countLoad();
+ if(countDivisions.includes(division))countActiveDivision=division;
+ else if(countDivisions.includes(activeTab))countActiveDivision=activeTab;
+ countMessage='';countError=false;tab('count');
+}
+function countSwitch(division){
+ if(countBusy||!countDivisions.includes(division))return;
+ countActiveDivision=division;countMessage='';countError=false;countRender();
+}
+function countNotify(message,error=false){countMessage=message;countError=error;const el=$('countStatus');el.textContent=message;el.classList.toggle('error',error)}
+function countRender(){
+ countLoad();const rows=countRows(),s=countState(),row=countCurrent(rows),done=rows.filter(r=>countDone(r,s)).length;
+ $('countSupplier').value=countActiveDivision;$('countSupplier').disabled=countBusy;
+ $('countProgress').textContent=done.toLocaleString()+' / '+rows.length.toLocaleString()+' counted';
+ $('countRemaining').textContent=(rows.length-done).toLocaleString()+' remaining';
+ const pct=rows.length?Math.round(done/rows.length*100):0;
+ $('countProgressFill').style.width=pct+'%';$('countProgressBar').setAttribute('aria-valuenow',String(pct));
+ $('countStorageNote').textContent=countStorageOK?'Progress is saved on this device for your account. Confirmed counts update shared inventory.':'Device storage unavailable. Progress is kept only until this page closes; confirmed counts are saved to shared inventory.';
+ $('countComplete').classList.toggle('hidden',!rows.length||done!==rows.length);
+ $('countItem').classList.toggle('hidden',!row);$('countEmpty').classList.toggle('hidden',!!row);
+ $('countResume').disabled=countBusy||done===rows.length;$('countRestart').disabled=countBusy||!rows.length;
+ if(row){
+  const i=rows.indexOf(row),d=countDone(row,s),draft=countDraft(row,s),live=Number(row.qty);
+  $('countPosition').textContent='Part '+(i+1)+' of '+rows.length;
+  $('countItemBadge').textContent=d?(d.qty===live?'Counted: '+d.qty:'Counted: '+d.qty+' · stock changed'):'Not counted';
+  $('countPart').textContent=String(row.part);
+  $('countCode').textContent=row.code?'Ordering code: '+row.code:'';
+  $('countDescription').textContent=row.desc||'';
+  const location=row.location||row.bin||row.loc||'';$('countLocation').textContent=location?'Location: '+location:'';
+  $('countLiveQty').textContent=Number.isFinite(live)?live.toLocaleString():'—';
+  const field=$('countQty'),value=draft?String(draft.value):d?String(d.qty):'';
+  if(field.value!==value)field.value=value;
+  field.disabled=countBusy;$('countUseCurrent').disabled=countBusy||!Number.isSafeInteger(live)||live<0;
+  $('countSave').disabled=countBusy;$('countSave').textContent=countBusy?'Saving…':'Save & Next →';
+  $('countPrevious').disabled=countBusy||i===0;$('countNext').disabled=countBusy||i===rows.length-1;
+  countNotify(countMessage||((draft&&draft.baseline!==live)?'Shared stock changed since you entered this count. Verify before saving.':d&&d.qty!==live?'Shared stock changed after your last count. Verify the physical count before updating it.':''),countError);
+ }
+ countReviewRender();
+}
+function countInput(){
+ if(countBusy)return;const row=countCurrent();if(!row)return;
+ const s=countState(),old=countDraft(row,s);
+ s.drafts[countKey(row)]={part:String(row.part),value:$('countQty').value,baseline:old?old.baseline:Number(row.qty)};
+ countPersist();countNotify('');
+}
+function countUseCurrent(){
+ const row=countCurrent();if(!row||countBusy)return;
+ $('countQty').value=String(row.qty);countInput();
+}
+function countJump(id){
+ if(countBusy)return;const row=countRows().find(r=>countKey(r)===String(id));if(!row)return;
+ countState().current=countKey(row);countPersist();countMessage='';countError=false;countRender();
+}
+function countMove(delta){
+ const rows=countRows(),row=countCurrent(rows);if(!row||countBusy)return;const next=rows[rows.indexOf(row)+delta];if(next)countJump(countKey(next));
+}
+function countFirstRemaining(){
+ const rows=countRows(),s=countState(),row=countCurrent(rows),index=rows.indexOf(row);
+ const next=rows.slice(index+1).find(r=>!countDone(r,s))||rows.find(r=>!countDone(r,s));
+ if(next)countJump(countKey(next));
+}
+function countRestart(){
+ if(countBusy||!confirm('Start a new '+brandLabel(countActiveDivision)+' count? This clears your count progress and drafts, but does not change any inventory.'))return;
+ countSessions[countActiveDivision]={current:null,done:{},drafts:{}};countPersist();countMessage='New count started.';countError=false;countRender();
+}
+function countReviewRender(){
+ if(!$('countReview').open)return;
+ const s=countState(),q=$('countSearch').value.trim().toLowerCase(),mode=$('countFilter').value;
+ const rows=countRows().filter(r=>(String(r.part)+' '+String(r.code||'')).toLowerCase().includes(q)&&
+  (mode==='all'||(mode==='done'?!!countDone(r,s):!countDone(r,s))));
+ const list=$('countReviewList');list.replaceChildren();
+ for(const row of rows){
+  const d=countDone(row,s),line=document.createElement('div'),info=document.createElement('div'),part=document.createElement('strong'),detail=document.createElement('div'),btn=document.createElement('button');
+  line.className='count-review-line';part.textContent=row.part;detail.className='muted';
+  detail.textContent=(row.code?row.code+' · ':'')+(d?'Counted '+d.qty+(d.qty!==Number(row.qty)?' · current '+row.qty:''):'Not counted');
+  info.append(part,detail);btn.type='button';btn.className='slim';btn.textContent=d?'Update':'Count';btn.disabled=countBusy;btn.onclick=()=>countJump(countKey(row));line.append(info,btn);list.append(line);
+ }
+ if(!rows.length)list.textContent='No matching parts.';
+}
+async function countSave(){
+ if(countBusy)return;
+ if(liveBusy){countNotify('Inventory is syncing. Please try again in a moment.',true);return}
+ const rows=countRows(),row=countCurrent(rows),s=countState();if(!row)return;
+ const value=$('countQty').value.trim(),qty=Number(value),live=Number(row.qty),draft=countDraft(row,s),done=countDone(row,s);
+ if(!value||!Number.isSafeInteger(qty)||qty<0){countNotify('Enter the actual whole-number count (0 is allowed).',true);$('countQty').focus();return}
+ if((draft&&draft.baseline!==live||!draft&&done&&done.qty!==live)&&!confirm('Shared inventory changed. Confirm the physical count is still '+qty+' before replacing the current '+live+' units.'))return;
+ const division=countActiveDivision,key=countKey(row),part=String(row.part);
+ countBusy=true;countNotify('Saving count…');countRender();
+ try{
+  await change('part',{division,id:Number(row.id),part,code:row.code||'',qty,min:Number(row.min)||0,desc:row.desc||''});
+  const saved=inventoryOf(division).find(r=>countKey(r)===key&&String(r.part)===part);
+  if(!saved||Number(saved.qty)!==qty)throw Error('The returned inventory count did not match. Check the shared stock and try again.');
+  s.done[key]={part,qty,at:new Date().toISOString()};delete s.drafts[key];
+  const latest=countRows(),i=latest.findIndex(r=>countKey(r)===key),next=latest[i+1]||latest.find(r=>!countDone(r,s));
+  s.current=next?countKey(next):key;countPersist();
+  countMessage=part+' saved: '+qty+' units.';countError=false;
+ }catch(error){
+  countMessage=error.message||'Count could not be saved. Try again.';countError=true;
+  if(error.conflict){countMessage='Inventory changed during this count. Syncing. Recheck the count and save again.';countBusy=false;try{await refresh()}catch{}}
+ }finally{countBusy=false;if(activeTab==='count')countRender()}
+}
+
 start();
 </script><script src="receiving-ocr.js"></script><script src="receiving.js"></script><script src="bj-pdf.js"></script><script src="bj.js"></script><script src="eiko-autocomplete.js"></script><script src="activity-log.js"></script><script src="inventory-report.js"></script><script src="packing-shipment.js"></script><script src="packing-box-weights.js"></script><script src="custom-order.js"></script><script src="voltec-packing.js"></script><script src="packing-edit.js"></script><script src="packing-pdf.js"></script></body></html>
